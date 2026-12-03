@@ -1,0 +1,63 @@
+# CI/CD: tự động deploy web lên Vercel production mỗi khi merge/push vào master.
+#
+# Tại sao không dùng git-integration sẵn có của Vercel:
+# repo là pnpm monorepo, remote build của Vercel chạy `npm install` trong apps/web
+# và fail vì thiếu workspace context (lockfile ở root). Workflow này tái hiện đúng
+# quy trình prebuilt đã verify chạy tốt trên máy local.
+#
+# Cần 3 secrets trong GitHub repo (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN      — tạo ở https://vercel.com/account/settings/tokens
+#   VERCEL_ORG_ID     — team_LQfHBBRfDjGgfbyXsVG8xPhN
+#   VERCEL_PROJECT_ID — prj_hqDbt2ZhWGtgcPRPc5KukSnKbCPK
+
+name: Deploy Web to Vercel
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/web/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/deploy-web.yml'
+  # Cho phép chạy tay từ tab Actions khi cần.
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    name: Build & deploy prebuilt lên Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # pnpm version được đọc tự động từ field packageManager trong package.json root.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Install ở workspace root để có đúng monorepo context (hoisted deps, lockfile root).
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # vercel build chạy buildCommand (pnpm build) trong apps/web và sinh .vercel/output.
+      # CLI tự link project qua VERCEL_ORG_ID/VERCEL_PROJECT_ID vì .vercel/ không được commit.
+      - name: Build Vercel output
+        working-directory: apps/web
+        run: npx vercel build --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Deploy production
+        working-directory: apps/web
+        run: npx vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
