@@ -13,6 +13,7 @@ import { FeedbackModule } from './modules/feedback/feedback.module';
 import { StatisticsModule } from './modules/statistics/statistics.module';
 import { StudentsModule } from './modules/students/students.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { FilesModule } from './modules/files/files.module';
 import { StorageModule } from './common/storage/storage.module';
 import { EmailModule } from './common/email/email.module';
 
@@ -33,6 +34,7 @@ import { EmailModule } from './common/email/email.module';
     StatisticsModule,
     StudentsModule,
     AdminModule,
+    FilesModule,
     StorageModule,
     EmailModule,
   ],

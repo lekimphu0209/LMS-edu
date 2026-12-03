@@ -21,6 +21,20 @@ export class FeedbackController {
     return this.feedbackService.create(dto, teacherId);
   }
 
+  // Route cố định phải khai báo TRƯỚC ':submissionId' — nếu không Express
+  // khớp /feedback/inbox vào param submissionId='inbox' và inbox không bao giờ chạy.
+  @Get('inbox')
+  @Roles('TEACHER', 'ADMIN')
+  @ApiOperation({ summary: 'Get feedback inbox for teacher' })
+  async getInbox(
+    @Query('isRead') isRead?: string,
+    @Query('studentId') studentId?: string,
+    @CurrentUser('id') userId?: string,
+    @CurrentUser('role') role?: string,
+  ) {
+    return this.feedbackService.findInbox({ isRead, studentId }, userId, role);
+  }
+
   @Get(':submissionId')
   @ApiOperation({ summary: 'Get feedback for a submission' })
   async findBySubmission(@Param('submissionId') submissionId: string) {
@@ -35,18 +49,6 @@ export class FeedbackController {
     @CurrentUser('id') studentId: string,
   ) {
     return this.feedbackService.createStudentFeedback({ ...data, studentId });
-  }
-
-  @Get('inbox')
-  @Roles('TEACHER', 'ADMIN')
-  @ApiOperation({ summary: 'Get feedback inbox for teacher' })
-  async getInbox(
-    @Query('isRead') isRead?: string,
-    @Query('studentId') studentId?: string,
-    @CurrentUser('id') userId?: string,
-    @CurrentUser('role') role?: string,
-  ) {
-    return this.feedbackService.findInbox({ isRead, studentId }, userId, role);
   }
 
   @Patch(':id/read')

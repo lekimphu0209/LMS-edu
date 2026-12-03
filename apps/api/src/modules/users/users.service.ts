@@ -2,13 +2,15 @@
  * UsersService — CRUD tài khoản người dùng (admin), reset mật khẩu và
  * nhật ký reset. Truy cập dữ liệu qua UserRepository (hiện là bản Prisma).
  */
-import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'crypto';
 import { UserRepository } from './repositories/user.repository';
 import { PrismaUserRepository } from './repositories/prisma-user.repository';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateUserDto, UpdateUserDto, ResetPasswordDto } from './dto/user.dto';
+import { EMAIL_SERVICE } from '../../common/email/email.module';
+import { EmailService } from '../../common/email/email-service.interface';
 
 /** Sinh mật khẩu tạm ngẫu nhiên (khi admin không nhập sẵn mật khẩu). */
 function generateTempPassword(length = 10): string {
@@ -19,7 +21,10 @@ function generateTempPassword(length = 10): string {
 export class UsersService {
   private repository: UserRepository;
 
-  constructor(private prisma: PrismaService) {
+  constructor(
+    private prisma: PrismaService,
+    @Inject(EMAIL_SERVICE) private emailService: EmailService,
+  ) {
     this.repository = new PrismaUserRepository(prisma);
   }
 
@@ -88,6 +93,15 @@ export class UsersService {
       createdBy,
     });
 
+    void this.emailService.sendMail(
+      dto.email,
+      'EduConnect — Tài khoản của bạn đã được tạo',
+      `<p>Xin chào ${dto.fullName},</p>
+<p>Tài khoản EduConnect của bạn đã được tạo với vai trò <b>${dto.role}</b>.</p>
+<p>Email đăng nhập: <b>${dto.email}</b><br/>Mật khẩu tạm: <b>${temporaryPassword}</b></p>
+<p>Vui lòng đăng nhập và đổi mật khẩu ngay lần đầu sử dụng.</p>`,
+    );
+
     return { user, temporaryPassword: dto.password ? undefined : temporaryPassword };
   }
 
@@ -126,6 +140,15 @@ export class UsersService {
     await this.prisma.passwordResetLog.create({
       data: { userId: id, resetBy },
     });
+
+    void this.emailService.sendMail(
+      user.email,
+      'EduConnect — Mật khẩu của bạn đã được đặt lại',
+      `<p>Xin chào ${user.fullName},</p>
+<p>Quản trị viên vừa đặt lại mật khẩu tài khoản EduConnect của bạn.</p>
+<p>Mật khẩu tạm mới: <b>${temporaryPassword}</b></p>
+<p>Vui lòng đăng nhập và đổi mật khẩu ngay.</p>`,
+    );
 
     return { message: 'Password reset successfully', temporaryPassword: dto.newPassword ? undefined : temporaryPassword };
   }

@@ -44,6 +44,7 @@ export default function StudentClassDetail() {
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(curriculum.slice(0, 2).map((c) => c.id)),
   );
+  const [confirmA, setConfirmA] = useState<StudentAssignment | null>(null);
 
   if (loadingClass || loadingCurriculum || loadingAssignments) {
     return (
@@ -69,8 +70,6 @@ export default function StudentClassDetail() {
       return next;
     });
   };
-
-  const [confirmA, setConfirmA] = useState<StudentAssignment | null>(null);
 
   // Bấm Bắt đầu → mở popup xác nhận tại chỗ (giống trang chi tiết), không chuyển trang ngay
   const onStartQuiz = (a: StudentAssignment) => setConfirmA(a);

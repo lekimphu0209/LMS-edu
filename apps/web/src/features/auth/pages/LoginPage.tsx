@@ -123,9 +123,9 @@ export function LoginPage() {
             <p className="mb-2 text-xs font-medium text-[#9CA3AF]">Tài khoản demo</p>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { email: 'admin@educonnect.local', pass: 'Admin@123', label: 'Admin' },
-                { email: 'teacher@educonnect.local', pass: 'Teacher@123', label: 'Giáo viên' },
-                { email: 'student@educonnect.local', pass: 'Student@123', label: 'Học sinh' },
+                { email: 'admin@educonnect.local', pass: 'Phu@123', label: 'Admin' },
+                { email: 'teacher@educonnect.local', pass: 'Phu@123', label: 'Giáo viên' },
+                { email: 'student@educonnect.local', pass: 'Phu@123', label: 'Học sinh' },
               ].map((d) => (
                 <button
                   key={d.email}
