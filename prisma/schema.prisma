@@ -99,6 +99,9 @@ model User {
   progressSnapshots   ProgressSnapshot[]
   learningSessions    LearningSession[]
 
+  // Relations — Files
+  uploadedFiles       File[]
+
   createdByUser       User?               @relation("CreatedByUser", fields: [createdBy], references: [id])
 
   @@index([role])
@@ -116,6 +119,23 @@ model PasswordResetLog {
 
   @@index([userId])
   @@map("password_reset_logs")
+}
+
+// File đã tải lên — metadata tracking cho thống kê dung lượng (admin).
+// Nội dung file nằm trong storage (R2/S3 hoặc disk local khi dev).
+model File {
+  id           String   @id @default(uuid())
+  key          String   @unique
+  originalName String
+  mimeType     String
+  size         Int
+  uploadedBy   String
+  createdAt    DateTime @default(now())
+
+  uploader     User     @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@index([uploadedBy])
+  @@map("files")
 }
 
 // Refresh token đã đăng xuất — lưu hash SHA-256 (không lưu token thô).

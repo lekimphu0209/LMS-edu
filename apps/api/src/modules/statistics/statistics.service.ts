@@ -332,9 +332,44 @@ export class StatisticsService {
     return { groupBy, data: [...map.values()] };
   }
 
-  /** Thống kê file tải lên — schema chưa có bảng tracking nên trả rỗng. */
+  /** Thống kê file tải lên theo người upload: số file, tổng dung lượng và phân bổ theo loại. */
   async getFileStats(_groupBy: 'teacher' = 'teacher') {
-    // File upload tracking is not yet implemented in the schema.
-    return { data: [], message: 'File upload tracking not implemented' };
+    const files = await this.prisma.file.findMany({
+      select: {
+        size: true,
+        mimeType: true,
+        uploadedBy: true,
+        uploader: { select: { fullName: true, email: true } },
+      },
+    });
+
+    const byTeacher = new Map<string, { name: string; email: string; count: number; totalBytes: number }>();
+    const byType = new Map<string, { count: number; totalBytes: number }>();
+
+    for (const f of files) {
+      const cur = byTeacher.get(f.uploadedBy) ?? {
+        name: f.uploader.fullName,
+        email: f.uploader.email,
+        count: 0,
+        totalBytes: 0,
+      };
+      cur.count += 1;
+      cur.totalBytes += f.size;
+      byTeacher.set(f.uploadedBy, cur);
+
+      const t = byType.get(f.mimeType) ?? { count: 0, totalBytes: 0 };
+      t.count += 1;
+      t.totalBytes += f.size;
+      byType.set(f.mimeType, t);
+    }
+
+    return {
+      totalFiles: files.length,
+      totalBytes: files.reduce((sum, f) => sum + f.size, 0),
+      byTeacher: [...byTeacher.values()].sort((a, b) => b.totalBytes - a.totalBytes),
+      byType: [...byType.entries()]
+        .map(([mimeType, v]) => ({ mimeType, ...v }))
+        .sort((a, b) => b.totalBytes - a.totalBytes),
+    };
   }
 }
