@@ -257,6 +257,9 @@ export default function AssignmentDetail() {
   const [assignOpen, setAssignOpen] = useState(false)
   const [assignClassId, setAssignClassId] = useState('')
   const [assignDue, setAssignDue] = useState({ date: '', time: '23:59' })
+  // State popup sửa thông tin — phải khai báo TRƯỚC các early return bên dưới
+  // để hook order không đổi giữa các lần render (lỗi hook #43 useState/undefined).
+  const [infoOpen, setInfoOpen] = useState(false)
 
   const done = useMemo(() => a?.students.filter(s => s.completedAt) ?? [], [a])
   const pending = useMemo(() => a?.students.filter(s => !s.completedAt) ?? [], [a])
@@ -320,7 +323,6 @@ export default function AssignmentDetail() {
   }
 
   /** Popup sửa thông tin — hiện chỉ chỉnh được Hạn nộp (field duy nhất API hỗ trợ ngoài tên). */
-  const [infoOpen, setInfoOpen] = useState(false)
   const openInfo = () => {
     setTmp({ title: a.title, dueDate: a.dueDate, dueTime: a.dueTime })
     setInfoOpen(true)

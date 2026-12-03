@@ -9,13 +9,28 @@ export default function TeacherFeedbackPage() {
     queryFn: getTeacherFeedbacks,
   })
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({})
+  // id góp ý đang ở chế độ chỉnh sửa phản hồi đã gửi — null = không sửa cái nào
+  const [editingId, setEditingId] = useState<string | null>(null)
   const replyMutation = useMutation({
     mutationFn: ({ id, text }: { id: string; text: string }) => replyFeedback(id, text),
     onSuccess: () => {
       setReplyTexts({})
+      setEditingId(null)
       refetch()
     },
   })
+
+  /** Vào chế độ sửa phản hồi đã gửi — prefill textarea bằng nội dung reply hiện tại. */
+  const startEditReply = (fb: Feedback) => {
+    setEditingId(fb.id)
+    setReplyTexts({ ...replyTexts, [fb.id]: fb.reply?.text ?? '' })
+  }
+
+  /** Thoát chế độ sửa — xóa nội dung đang nhập dở của góp ý đó. */
+  const cancelEditReply = (id: string) => {
+    setEditingId(null)
+    setReplyTexts({ ...replyTexts, [id]: '' })
+  }
   const markReadMutation = useMutation({
     mutationFn: (id: string) => markFeedbackRead(id, true),
     onSuccess: () => refetch(),
@@ -58,9 +73,17 @@ export default function TeacherFeedbackPage() {
               <span style={{ fontWeight: 600, fontSize: 14, color: '#111827' }}>{fb.title}</span>
             </div>
             <p style={{ fontSize: 14, color: '#374151', background: '#F9FAFB', padding: '12px 16px', borderRadius: 8, margin: 0 }}>{fb.message}</p>
-            {fb.replied && fb.reply && (
+            {fb.replied && fb.reply && editingId !== fb.id && (
               <div style={{ marginTop: 12, padding: '12px 16px', background: '#F0FDF4', borderRadius: 8, borderLeft: '3px solid #22C55E' }}>
-                <div style={{ fontSize: 12, color: '#16A34A', fontWeight: 600, marginBottom: 4 }}>Phản hồi của bạn · {fb.reply.date}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div style={{ fontSize: 12, color: '#16A34A', fontWeight: 600 }}>Phản hồi của bạn · {fb.reply.date}</div>
+                  <button
+                    onClick={() => startEditReply(fb)}
+                    style={{ padding: '3px 10px', fontSize: 11.5, fontWeight: 600, color: '#2563EB', background: '#EFF6FF', border: 'none', borderRadius: 6, cursor: 'pointer' }}
+                  >
+                    Chỉnh sửa
+                  </button>
+                </div>
                 <div style={{ fontSize: 13, color: '#374151' }}>{fb.reply.text}</div>
               </div>
             )}
@@ -74,8 +97,12 @@ export default function TeacherFeedbackPage() {
                 Đánh dấu đã đọc
               </button>
             )}
-            {!fb.replied && (
+            {/* Ô nhập hiện khi: chưa phản hồi, hoặc đang chỉnh sửa phản hồi đã gửi */}
+            {(!fb.replied || editingId === fb.id) && (
               <div style={{ marginTop: 12 }}>
+                {editingId === fb.id && (
+                  <div style={{ fontSize: 12, color: '#2563EB', fontWeight: 600, marginBottom: 6 }}>Đang chỉnh sửa phản hồi</div>
+                )}
                 <textarea
                   className="input-field"
                   rows={2}
@@ -84,14 +111,25 @@ export default function TeacherFeedbackPage() {
                   onChange={e => setReplyTexts({ ...replyTexts, [fb.id]: e.target.value })}
                   style={{ marginBottom: 8, resize: 'vertical' }}
                 />
-                <button
-                  className="btn-primary"
-                  style={{ padding: '7px 16px', fontSize: 13 }}
-                  disabled={!replyTexts[fb.id]?.trim() || replyMutation.isPending}
-                  onClick={() => replyMutation.mutate({ id: fb.id, text: replyTexts[fb.id] })}
-                >
-                  {replyMutation.isPending ? 'Đang gửi...' : 'Gửi phản hồi'}
-                </button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    className="btn-primary"
+                    style={{ padding: '7px 16px', fontSize: 13 }}
+                    disabled={!replyTexts[fb.id]?.trim() || replyMutation.isPending}
+                    onClick={() => replyMutation.mutate({ id: fb.id, text: replyTexts[fb.id] })}
+                  >
+                    {replyMutation.isPending ? 'Đang gửi...' : editingId === fb.id ? 'Lưu chỉnh sửa' : 'Gửi phản hồi'}
+                  </button>
+                  {editingId === fb.id && (
+                    <button
+                      className="btn-secondary"
+                      style={{ padding: '7px 14px', fontSize: 13 }}
+                      onClick={() => cancelEditReply(fb.id)}
+                    >
+                      Hủy
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
